@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../../../core/session/session_cleanup.dart';
 import '../../domain/repositories/push_repository.dart';
 import '../datasources/device_token_remote_data_source.dart';
+import '../datasources/local_notification_data_source.dart';
 import '../datasources/push_messaging_data_source.dart';
 
 /// Cihaz token'ını hesaba bağlar; çıkışta siler. Push hataları uygulamayı bozmaz
@@ -11,13 +12,16 @@ class PushRepositoryImpl implements PushRepository, SessionCleanup {
   PushRepositoryImpl({
     required PushMessagingDataSource messagingDataSource,
     required DeviceTokenRemoteDataSource tokenDataSource,
+    LocalNotificationDataSource localNotifications = const DisabledLocalNotificationDataSource(),
   }) : _messaging = messagingDataSource,
-       _tokens = tokenDataSource;
+       _tokens = tokenDataSource,
+       _local = localNotifications;
 
   static const String _platform = 'android';
 
   final PushMessagingDataSource _messaging;
   final DeviceTokenRemoteDataSource _tokens;
+  final LocalNotificationDataSource _local;
   StreamSubscription<String>? _tokenSubscription;
 
   @override
@@ -68,6 +72,7 @@ class PushRepositoryImpl implements PushRepository, SessionCleanup {
   Stream<String?> get openedNotifications {
     late final StreamController<String?> controller;
     StreamSubscription<PushMessage>? subscription;
+    StreamSubscription<String?>? localTaps;
     controller = StreamController<String?>(
       onListen: () {
         unawaited(
@@ -79,14 +84,27 @@ class PushRepositoryImpl implements PushRepository, SessionCleanup {
           (message) => controller.add(message.departureId),
           onError: (_) {},
         );
+        // Uygulama açıkken gösterilen sistem bildirimine dokunuldu.
+        localTaps = _local.taps.listen(controller.add, onError: (_) {});
       },
-      onCancel: () => subscription?.cancel(),
+      onCancel: () async {
+        await subscription?.cancel();
+        await localTaps?.cancel();
+      },
     );
     return controller.stream;
   }
 
   @override
-  Stream<PushMessage> get foregroundMessages => _messaging.foreground;
+  Stream<PushMessage> get foregroundMessages => _messaging.foreground.asyncMap((message) async {
+    // Android uygulama açıkken FCM bildirimini göstermez; sistem bildirimi olarak gösterilir.
+    try {
+      await _local.show(message);
+    } on Object {
+      // Gösterilemezse bildirim kutusunda yine görünür.
+    }
+    return message;
+  });
 
   Future<void> _register(String token) async {
     if (!_tokens.isSignedIn) return;

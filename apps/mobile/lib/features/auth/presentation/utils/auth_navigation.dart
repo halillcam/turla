@@ -15,6 +15,11 @@ abstract final class AuthNavigation {
   /// Giriş ekranını açar; ekran kapanınca biter. Giriş ekranı zaten en üstteyse (ör. düğmeye
   /// iki kez basıldı) ikinci bir giriş ekranı açılmaz: üst üste iki giriş ekranı olursa
   /// alttaki giriş sonrası ekranda kalıyordu.
+  ///
+  /// Aynı karedeki ikinci dokunuşu engelleyen bayrak bir sonraki karede iner; ekranın nasıl
+  /// kapandığına bağlı değildir. (Önceden ekran kapanınca iniyordu; "Kayıt ol"a geçince ya da
+  /// yönlendirmeyle kapanınca push hiç tamamlanmıyor, bayrak takılı kalıyor ve "Giriş yap"
+  /// bir daha tepki vermiyordu.)
   static Future<void> openLogin(BuildContext context) async {
     final router = GoRouter.of(context);
     // Aynı karede gelen iki dokunuşta adres henüz değişmemiş olur; bu yüzden açılış
@@ -24,11 +29,8 @@ abstract final class AuthNavigation {
       return;
     }
     _loginOpening[router] = true;
-    try {
-      await router.push(AppRoutes.login);
-    } finally {
-      _loginOpening[router] = null;
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loginOpening[router] = null);
+    await router.push(AppRoutes.login);
   }
 
   static final Expando<bool> _loginOpening = Expando<bool>();

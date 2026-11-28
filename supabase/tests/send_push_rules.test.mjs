@@ -1,5 +1,6 @@
 // send-push Edge Function kurallarının testleri (Node, TypeScript doğrudan).
 import {
+  ANDROID_CHANNEL_ID,
   MAX_NOTIFICATIONS_PER_CALL,
   base64UrlEncode,
   buildFcmMessage,
@@ -54,6 +55,10 @@ ok('FCM mesajı: token, başlık, data, yüksek öncelik', msg.message.token ===
   && msg.message.notification.title === 'Göksun Turu'
   && msg.message.data.departure_id === id2 && msg.message.data.type === 'announcement'
   && msg.message.android.priority === 'HIGH');
+ok('FCM mesajı: sesli, yüksek önemli Turla kanalına gider', ANDROID_CHANNEL_ID === 'turla_announcements'
+  && msg.message.android.notification.channel_id === 'turla_announcements'
+  && msg.message.android.notification.sound === 'default'
+  && msg.message.android.notification.notification_priority === 'PRIORITY_HIGH');
 ok('tarihsiz bildirimde departure_id yok', !('departure_id' in buildFcmMessage('t', { id: id1, title: 'a', body: 'b', departureId: null }).message.data));
 ok('uzun gövde kısaltılır', buildFcmMessage('t', { id: id1, title: 'a', body: 'x'.repeat(1000), departureId: null }).message.notification.body.length === 400);
 ok('truncate kısa metni değiştirmez', truncate('abc', 10) === 'abc');

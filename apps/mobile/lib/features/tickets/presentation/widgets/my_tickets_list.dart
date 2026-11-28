@@ -16,14 +16,18 @@ class MyTicketsList extends StatefulWidget {
     required this.state,
     required this.onRefresh,
     required this.onTicketTap,
-    required this.onBrowseTours,
+    this.onBrowseTours,
+    this.emptyMessage = AppStrings.noTickets,
     super.key,
   });
 
   final MyTicketsState state;
   final Future<void> Function() onRefresh;
   final ValueChanged<Ticket> onTicketTap;
-  final VoidCallback onBrowseTours;
+
+  /// Boşken "Turlara göz at"; dış müşteride null (tur listesi kapalı).
+  final VoidCallback? onBrowseTours;
+  final String emptyMessage;
 
   @override
   State<MyTicketsList> createState() => _MyTicketsListState();
@@ -59,7 +63,7 @@ class _MyTicketsListState extends State<MyTicketsList> {
           if (state.tickets.isEmpty) ...[
             const SizedBox(height: AppSpacing.xxl),
             StatusView.message(
-              message: AppStrings.noTickets,
+              message: widget.emptyMessage,
               icon: Icons.confirmation_number_outlined,
               onAction: widget.onBrowseTours,
               actionLabel: AppStrings.browseTours,

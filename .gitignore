@@ -24,3 +24,6 @@ node_modules/
 
 # Firebase istemci yapılandırması (kullanıcı indirir, repoya girmez)
 **/google-services.json
+
+# Firebase Hosting yayın önbelleği
+.firebase/

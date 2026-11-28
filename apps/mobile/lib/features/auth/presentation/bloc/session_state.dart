@@ -22,6 +22,10 @@ final class SessionState extends Equatable {
   bool get isSignedIn => status == SessionStatus.signedIn;
   bool get isGuide => profile?.role == UserRole.guide;
 
+  /// Firmanın panelden açtığı müşteri (MUS-): firmaya bağlıdır, uygulamada sadece kendisine
+  /// kesilen turu ("Turum") ve profilini görür; tur listesi ve satın alma kapalıdır.
+  bool get isOutsideCustomer => profile?.role == UserRole.customer && profile?.companyId != null;
+
   @override
   List<Object?> get props => [status, profile, notice];
 }

@@ -27,6 +27,7 @@ import '../shell/splash_screen.dart';
 import 'app_routes.dart';
 import 'route_guard.dart';
 import 'stream_refresh_listenable.dart';
+import '../../core/widgets/user_scoped_page.dart';
 
 /// Uygulamanın tüm ekranları ve yönlendirme kuralları.
 class AppRouter {
@@ -121,30 +122,38 @@ class AppRouter {
                     // Bilet kimliği yolundan önce gelmeli; yoksa "live" bir bilet kimliği sanılır.
                     GoRoute(
                       path: 'live/:${AppRoutes.liveDepartureParam}',
-                      builder: (_, state) => ActiveTourScreen(
-                        departureId: state.pathParameters[AppRoutes.liveDepartureParam]!,
+                      builder: (_, state) => UserScopedPage(
+                        child: ActiveTourScreen(
+                          departureId: state.pathParameters[AppRoutes.liveDepartureParam]!,
+                        ),
                       ),
                       routes: [
                         GoRoute(
                           path: 'chat',
-                          builder: (_, state) => ChatScreen(
-                            departureId: state.pathParameters[AppRoutes.liveDepartureParam]!,
-                            args: state.extra as ChatScreenArgs?,
+                          builder: (_, state) => UserScopedPage(
+                            child: ChatScreen(
+                              departureId: state.pathParameters[AppRoutes.liveDepartureParam]!,
+                              args: state.extra as ChatScreenArgs?,
+                            ),
                           ),
                         ),
                         GoRoute(
                           path: 'announcements',
-                          builder: (_, state) => AnnouncementsScreen(
-                            departureId: state.pathParameters[AppRoutes.liveDepartureParam]!,
-                            args: state.extra as AnnouncementsScreenArgs?,
+                          builder: (_, state) => UserScopedPage(
+                            child: AnnouncementsScreen(
+                              departureId: state.pathParameters[AppRoutes.liveDepartureParam]!,
+                              args: state.extra as AnnouncementsScreenArgs?,
+                            ),
                           ),
                         ),
                       ],
                     ),
                     GoRoute(
                       path: ':${AppRoutes.ticketDetailParam}',
-                      builder: (_, state) => TicketDetailScreen(
-                        ticketId: state.pathParameters[AppRoutes.ticketDetailParam]!,
+                      builder: (_, state) => UserScopedPage(
+                        child: TicketDetailScreen(
+                          ticketId: state.pathParameters[AppRoutes.ticketDetailParam]!,
+                        ),
                       ),
                     ),
                   ],

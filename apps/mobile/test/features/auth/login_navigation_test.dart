@@ -16,6 +16,7 @@ class _MockAuthRepository extends Mock implements AuthRepository {}
 
 const _previousPageText = 'Önceki sayfa';
 const _guidePageText = 'Rehber sayfası';
+const _registerPageText = 'Kayıt sayfası (geri)';
 
 /// Giriş ekranı başka bir sayfanın üstüne açılır (uygulamadaki gibi push).
 GoRouter _router() => GoRouter(
@@ -31,6 +32,12 @@ GoRouter _router() => GoRouter(
     ),
     GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
     GoRoute(path: AppRoutes.tours, builder: (_, _) => const Text('Turlar')),
+    GoRoute(
+      path: AppRoutes.register,
+      builder: (context, _) => Scaffold(
+        body: TextButton(onPressed: () => context.pop(), child: const Text(_registerPageText)),
+      ),
+    ),
     GoRoute(path: AppRoutes.guideHome, builder: (_, _) => const Text(_guidePageText)),
   ],
 );
@@ -124,4 +131,24 @@ void main() {
       expect(find.text(_previousPageText), findsOneWidget);
     },
   );
+
+  testWidgets('giriş ekranından "Kayıt ol"a geçip geri dönünce "Giriş yap" yine açılır', (
+    tester,
+  ) async {
+    await tester.pumpWidget(MaterialApp.router(routerConfig: _router()));
+    await tester.tap(find.text(_previousPageText));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+
+    // Giriş ekranı kayıt ekranıyla değiştirilir (push'un beklemesi hiç tamamlanmaz).
+    await tester.tap(find.text(AppStrings.goToRegister));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_registerPageText));
+    await tester.pumpAndSettle();
+    expect(find.text(_previousPageText), findsOneWidget);
+
+    await tester.tap(find.text(_previousPageText));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+  });
 }

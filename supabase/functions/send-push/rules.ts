@@ -70,6 +70,9 @@ export interface PushNotification {
   departureId: string | null;
 }
 
+/** Uygulamanın açılışta oluşturduğu yüksek önemli kanal (AndroidManifest ve mobil ile aynı). */
+export const ANDROID_CHANNEL_ID = 'turla_announcements';
+
 /** FCM HTTP v1 mesajı. data alanı uygulamada dokununca açılacak ekranı belirler. */
 export function buildFcmMessage(token: string, n: PushNotification) {
   const data: Record<string, string> = { type: 'announcement', notification_id: n.id };
@@ -79,8 +82,16 @@ export function buildFcmMessage(token: string, n: PushNotification) {
       token,
       notification: { title: truncate(n.title, 120), body: truncate(n.body, 400) },
       data,
-      // Uygulamada ayrı kanal yok: FCM'in varsayılan Android kanalı kullanılır.
-      android: { priority: 'HIGH' },
+      // Sesli ve ekranın üstünden düşen (heads-up) bildirim: yüksek önemli kanal + ses.
+      android: {
+        priority: 'HIGH',
+        notification: {
+          channel_id: ANDROID_CHANNEL_ID,
+          sound: 'default',
+          notification_priority: 'PRIORITY_HIGH',
+          default_vibrate_timings: true,
+        },
+      },
     },
   };
 }

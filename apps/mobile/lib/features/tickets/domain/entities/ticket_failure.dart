@@ -4,6 +4,7 @@ enum TicketFailureReason {
   network,
   notSignedIn,
   onlyCustomersCanBook,
+  companyCustomerCannotBook,
   departureNotFound,
   tourNotAvailable,
   departureNotBookable,

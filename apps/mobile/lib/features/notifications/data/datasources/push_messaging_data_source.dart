@@ -36,13 +36,15 @@ abstract interface class PushMessagingDataSource {
   Future<PushMessage?> initialMessage();
 }
 
+/// Klasik FCM kayıt token'ı kullanılır (`getToken` + `onTokenRefresh`). firebase_messaging
+/// 17'nin yeni `register()`/`onRegistered` API'si token yerine Firebase Installation ID verir ve
+/// ikinci girişte olay yeniden gelmeyebilir; FCM HTTP v1 `message.token` ise kayıt token'ı
+/// bekler (son düzlük testinde gerçek telefonda hiç kayıt oluşmadığı görüldü).
+// ignore_for_file: deprecated_member_use
 class FirebasePushMessagingDataSource implements PushMessagingDataSource {
   FirebasePushMessagingDataSource._(this._available) {
     if (_available) {
-      _tokenSubscription = FirebaseMessaging.instance.onRegistered.listen(
-        (token) => _currentToken = token,
-      );
-      FirebaseMessaging.instance.onUnregistered.listen((_) => _currentToken = null);
+      _refreshSubscription = FirebaseMessaging.instance.onTokenRefresh.listen(_emit);
     }
   }
 
@@ -57,12 +59,18 @@ class FirebasePushMessagingDataSource implements PushMessagingDataSource {
   }
 
   final bool _available;
+  final StreamController<String> _tokens = StreamController<String>.broadcast();
   String? _currentToken;
-  // Uygulama boyu yaşar (kayıt olayları kaçmasın).
+  // Uygulama boyu yaşar (token yenilemesi kaçmasın).
   // ignore: unused_field
-  StreamSubscription<String>? _tokenSubscription;
+  StreamSubscription<String>? _refreshSubscription;
 
   FirebaseMessaging get _messaging => FirebaseMessaging.instance;
+
+  void _emit(String token) {
+    _currentToken = token;
+    _tokens.add(token);
+  }
 
   @override
   bool get isAvailable => _available;
@@ -85,13 +93,22 @@ class FirebasePushMessagingDataSource implements PushMessagingDataSource {
   }
 
   @override
-  Future<void> register() => _available ? _messaging.register() : Future.value();
+  Future<void> register() async {
+    if (!_available) return;
+    final token = await _messaging.getToken();
+    if (token != null && token.isNotEmpty) _emit(token);
+  }
 
   @override
-  Future<void> unregister() => _available ? _messaging.unregister() : Future.value();
+  Future<void> unregister() async {
+    if (!_available) return;
+    _currentToken = null;
+    // Token silinir: bu telefona önceki hesabın push'u gelmez; sonraki girişte yenisi alınır.
+    await _messaging.deleteToken();
+  }
 
   @override
-  Stream<String> get tokens => _available ? _messaging.onRegistered : const Stream.empty();
+  Stream<String> get tokens => _tokens.stream;
 
   @override
   Stream<PushMessage> get opened =>

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show ClientException;
 import 'package:turla_mobile/features/notifications/data/datasources/device_token_remote_data_source.dart';
+import 'package:turla_mobile/features/notifications/data/datasources/local_notification_data_source.dart';
 import 'package:turla_mobile/features/notifications/data/datasources/notification_data_sources.dart';
 import 'package:turla_mobile/features/notifications/data/datasources/push_messaging_data_source.dart';
 import 'package:turla_mobile/features/notifications/data/repositories/notification_repository_impl.dart';
@@ -53,6 +54,17 @@ class _FakeLocal implements NotificationLocalDataSource {
   @override
   Future<void> write(String userId, List<AppNotification> notifications) async =>
       store[userId] = notifications;
+}
+
+class _FakeSystemNotifications implements LocalNotificationDataSource {
+  final List<PushMessage> shown = [];
+  final StreamController<String?> tapController = StreamController.broadcast();
+
+  @override
+  Future<void> show(PushMessage message) async => shown.add(message);
+
+  @override
+  Stream<String?> get taps => tapController.stream;
 }
 
 class _FakeMessaging implements PushMessagingDataSource {
@@ -233,15 +245,18 @@ void main() {
 
   group('NotificationCenterCubit', () {
     late _FakeMessaging messaging;
+    late _FakeSystemNotifications system;
     late NotificationCenterCubit cubit;
 
     setUp(() {
       messaging = _FakeMessaging();
+      system = _FakeSystemNotifications();
       cubit = NotificationCenterCubit(
         notificationRepository: repository,
         pushRepository: PushRepositoryImpl(
           messagingDataSource: messaging,
           tokenDataSource: _FakeTokens(),
+          localNotifications: system,
         ),
       );
     });
@@ -268,14 +283,21 @@ void main() {
       expect(cubit.state.pushPermissionGranted, isFalse);
     });
 
-    test('uygulama açıkken push gelince bildirim olayı ve rozet yenilemesi', () async {
+    test('uygulama açıkken push gelince sistem bildirimi gösterilir ve rozet yenilenir', () async {
       await cubit.sessionChanged(isCustomer: true);
       remote.server = [_n('yeni'), ...remote.server];
       messaging.foregroundController.add((title: 'Göksun', body: 'Mola', departureId: 'dep-1'));
       await _flush();
       await _flush();
-      expect(cubit.state.foreground?.body, 'Mola');
+      expect(system.shown.single.body, 'Mola');
       expect(cubit.state.unreadCount, 3);
+    });
+
+    test('uygulama açıkken gösterilen bildirime dokununca turun duyuruları açılır', () async {
+      await cubit.sessionChanged(isCustomer: true);
+      system.tapController.add('dep-7');
+      await _flush();
+      expect(cubit.state.openRequest?.departureId, 'dep-7');
     });
 
     test('push dokunuşu açılacak turu bildirir', () async {

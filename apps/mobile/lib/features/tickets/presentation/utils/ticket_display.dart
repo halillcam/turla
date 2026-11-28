@@ -56,7 +56,12 @@ extension TicketDisplay on Ticket {
   /// "46 ABC 101" veya "Belirtilmedi"
   String get vehicleLabel => _orNotSpecified(busPlate);
 
-  String get driverLabel => _orNotSpecified(driverName);
+  /// Şoför bilgisi sadece QR okutulunca gelir (sunucu kuralı, migration 17).
+  String get driverLabel {
+    final name = driverName?.trim() ?? '';
+    if (name.isNotEmpty) return name;
+    return scannedAt == null ? AppStrings.driverAfterScan : AppStrings.driverOnActiveTour;
+  }
 
   String get companyPhoneLabel => _orNotSpecified(companyPhone);
 

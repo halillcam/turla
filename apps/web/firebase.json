@@ -1,14 +1,19 @@
 {
   "hosting": {
+    "site": "turla-4c0d0",
     "public": "build/web",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "headers": [
       {
-        "source": "**/*.@(js|wasm|ttf|otf|png|jpg|json)",
+        "source": "**/*.@(ttf|otf|png|jpg|ico)",
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
       },
       {
-        "source": "index.html",
+        "source": "**/*.@(js|wasm|json|html)",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "/",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ]

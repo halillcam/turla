@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:turla_core/turla_core.dart';
+import 'package:turla_mobile/core/constants/strings.dart';
 import 'package:turla_mobile/features/tickets/data/models/ticket_model.dart';
 import 'package:turla_mobile/features/tickets/data/repositories/ticket_repository_impl.dart';
 import 'package:turla_mobile/features/tickets/domain/entities/ticket_failure.dart';
 import 'package:turla_mobile/features/tickets/presentation/cubit/my_tickets_cubit.dart';
+import 'package:turla_mobile/features/tickets/presentation/utils/ticket_display.dart';
 import 'package:turla_mobile/features/tickets/presentation/utils/ticket_failure_message.dart';
 
 import '../../helpers/fixtures.dart';
@@ -62,8 +64,7 @@ void main() {
         'departure_at': '2026-12-05T07:00:00Z',
         'status': 'scheduled',
         'bus_plate': '46 ABC 101',
-        'driver_name': null,
-        'driver_phone': null,
+        'driver': null,
         'tour': {
           'id': 'tour1',
           'title': 'Nemrut',
@@ -85,9 +86,42 @@ void main() {
     expect(TicketModel.fromRow(TicketModel.toRow(ticket)), ticket);
   });
 
+  test('TicketModel şoförü ayrı tablodan okur (sadece QR okutulunca gelir)', () {
+    Map<String, dynamic> rowWith(Object? driver, {String? scannedAt}) => {
+      'id': 't2',
+      'qr_token': 'q',
+      'status': scannedAt == null ? 'paid' : 'checked_in',
+      'passenger_name': 'Ali',
+      'price_paid': 100,
+      'created_at': '2026-11-20T10:00:00Z',
+      'scanned_at': scannedAt,
+      'departure': {
+        'id': 'd1',
+        'departure_at': '2026-12-04T04:00:00Z',
+        'status': 'scheduled',
+        'bus_plate': '46 ABC 101',
+        'driver': driver,
+        'tour': {'id': 'x', 'title': 'Kapadokya', 'image_url': null, 'company': null},
+      },
+      'payments': <Map<String, dynamic>>[],
+    };
+    final hidden = TicketModel.fromRow(rowWith(null));
+    final shown = TicketModel.fromRow(
+      rowWith({'driver_name': 'Mehmet', 'driver_phone': '0533'}, scannedAt: '2026-12-04T03:50:00Z'),
+    );
+    expect(hidden.driverName, isNull);
+    expect(hidden.driverLabel, AppStrings.driverAfterScan);
+    expect(hidden.vehicleLabel, '46 ABC 101');
+    expect(shown.driverName, 'Mehmet');
+    expect(shown.driverPhone, '0533');
+    expect(shown.driverLabel, 'Mehmet');
+    expect(TicketModel.fromRow(TicketModel.toRow(shown)), shown);
+  });
+
   test('sunucu hata kodları doğru türe çevrilir', () {
     const codes = {
       'only_customers_can_book': TicketFailureReason.onlyCustomersCanBook,
+      'company_customer_cannot_book': TicketFailureReason.companyCustomerCannotBook,
       'departure_not_found': TicketFailureReason.departureNotFound,
       'tour_not_available': TicketFailureReason.tourNotAvailable,
       'departure_not_bookable': TicketFailureReason.departureNotBookable,

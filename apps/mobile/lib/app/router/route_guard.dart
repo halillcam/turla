@@ -7,6 +7,8 @@ import 'app_routes.dart';
 /// Kurallar:
 /// - Oturum veya seçili il henüz yüklenmediyse açılış ekranı gösterilir.
 /// - Tur sorumlusu sadece kendi ekranını görür.
+/// - Dış müşteri (MUS-) sadece Turum (bilet, aktif tur), profil ve bildirimleri görür;
+///   il seçimi istenmez.
 /// - Yeni şifre ekranı sadece oturum varken (sıfırlama bağlantısı) açılır.
 /// - Giriş yapmış kullanıcı giriş/kayıt ekranına dönmez.
 /// - İl seçilmemişse (giriş ekranları hariç) önce şehir seçimi açılır.
@@ -28,6 +30,10 @@ abstract final class RouteGuard {
       return AppRoutes.isGuideRoute(location) ? null : AppRoutes.guideHome;
     }
     if (AppRoutes.isGuideRoute(location)) return AppRoutes.tours;
+
+    if (session.isOutsideCustomer) {
+      return AppRoutes.isOutsideCustomerRoute(location) ? null : AppRoutes.myTickets;
+    }
 
     final isAuthRoute = AppRoutes.authRoutes.contains(location);
     if (session.isSignedIn && isAuthRoute) return AppRoutes.tours;

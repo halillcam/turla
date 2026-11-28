@@ -853,5 +853,106 @@ await expectError('başlamış tarih iptal edilemez', 'departure_not_cancellable
   return asUser(admin, `select public.cancel_departure($1)`, [dep]);
 });
 
+// ─── Son düzlük: şoför bilgisi ayrı tabloda (migration 17) ───────────────
+const f7Guide = await mkUser('guide', company, 'Rehber Kemal');
+const f7Dep = (await scalar(`insert into public.tour_departures (tour_id, departure_at, capacity, guide_id, bus_plate)
+  values ($1, now() + interval '3 hours', 10, $2, '46 D 7') returning id`, [tour, f7Guide])).id;
+const f7In = await mkUser(null, null, 'Okutulan Yolcu');
+const f7Paid = await mkUser(null, null, 'Okutulmayan Yolcu');
+const f7InTicket = (await asUser(f7In, `select * from public.book_ticket($1, 'Okutulan Yolcu')`, [f7Dep])).rows[0];
+await asUser(f7Paid, `select * from public.book_ticket($1, 'Okutulmayan Yolcu')`, [f7Dep]);
+await asUser(f7Guide, `select public.scan_ticket($1, $2)`, [f7Dep, f7InTicket.qr_token]);
+
+await expectError('tour_departures artık şoför sütunu taşımaz', 'driver_phone', () => asUser(null,
+  `select driver_phone from public.tour_departures limit 1`));
+await expectOk('firma admini şoför bilgisini yazar ve okur', async () => {
+  await asUser(admin, `insert into public.departure_drivers (departure_id, driver_name, driver_phone)
+    values ($1, 'Şoför Veli', '0533 000 00 07')`, [f7Dep]);
+  const r = (await asUser(admin, `select driver_phone from public.departure_drivers where departure_id = $1`, [f7Dep])).rows;
+  if (r.length !== 1 || r[0].driver_phone !== '0533 000 00 07') throw new Error(JSON.stringify(r));
+});
+await expectOk('firma admini şoför bilgisini günceller', async () => {
+  const r = (await asUser(admin, `update public.departure_drivers set driver_name = 'Şoför Veli Can'
+    where departure_id = $1 returning driver_name`, [f7Dep])).rows;
+  if (r.length !== 1 || r[0].driver_name !== 'Şoför Veli Can') throw new Error(JSON.stringify(r));
+});
+await expectOk('panel upsert ile şoför bilgisini günceller (on conflict)', async () => {
+  const r = (await asUser(admin, `insert into public.departure_drivers (departure_id, driver_name, driver_phone)
+    values ($1, 'Şoför Veli Can', '0533 000 00 07')
+    on conflict (departure_id) do update set departure_id = excluded.departure_id,
+      driver_name = excluded.driver_name, driver_phone = excluded.driver_phone
+    returning driver_name`, [f7Dep])).rows;
+  if (r.length !== 1 || r[0].driver_name !== 'Şoför Veli Can') throw new Error(JSON.stringify(r));
+});
+await expectOk('misafir, okutulmamış yolcu ve başka firma şoför bilgisini göremez', async () => {
+  const q = `select count(*)::int n from public.departure_drivers where departure_id = $1`;
+  const paid = (await asUser(f7Paid, q, [f7Dep])).rows[0].n;
+  const other = (await asUser(otherAdmin, q, [f7Dep])).rows[0].n;
+  const stranger = (await asUser(customer2, q, [f7Dep])).rows[0].n;
+  if (paid !== 0 || other !== 0 || stranger !== 0) throw new Error([paid, other, stranger].join('/'));
+});
+await expectError('misafir departure_drivers tablosuna hiç erişemez', 'permission denied', () => asUser(null,
+  `select * from public.departure_drivers`));
+await expectOk('QR okutulmuş yolcu ve o tarihin rehberi şoför bilgisini görür', async () => {
+  const q = `select driver_phone from public.departure_drivers where departure_id = $1`;
+  const a = (await asUser(f7In, q, [f7Dep])).rows;
+  const g = (await asUser(f7Guide, q, [f7Dep])).rows;
+  if (a[0]?.driver_phone !== '0533 000 00 07' || g[0]?.driver_phone !== '0533 000 00 07') {
+    throw new Error(JSON.stringify([a, g]));
+  }
+});
+await expectError('rehber şoför bilgisini değiştiremez', 'row-level security', () => asUser(f7Guide,
+  `insert into public.departure_drivers (departure_id, driver_name) values ($1, 'Sahte')
+   on conflict (departure_id) do update set driver_name = 'Sahte'`, [f7Dep]));
+await expectOk('okutulmuş yolcu şoför bilgisini değiştiremez (satır güncellenmez)', async () => {
+  const r = (await asUser(f7In, `update public.departure_drivers set driver_name = 'Sahte'
+    where departure_id = $1 returning 1`, [f7Dep])).rows.length;
+  if (r !== 0) throw new Error(String(r));
+});
+await expectError('başka firmanın admini şoför bilgisi yazamaz', 'row-level security', () => asUser(otherAdmin,
+  `insert into public.departure_drivers (departure_id, driver_name) values ($1, 'Sahte')`, [f7Dep]));
+await expectOk('guide_departures şoför bilgisini yeni tablodan döndürür', async () => {
+  const r = (await asUser(f7Guide, `select driver_name, driver_phone, bus_plate from public.guide_departures() where id = $1`, [f7Dep])).rows[0];
+  if (r.driver_name !== 'Şoför Veli Can' || r.driver_phone !== '0533 000 00 07' || r.bus_plate !== '46 D 7') {
+    throw new Error(JSON.stringify(r));
+  }
+});
+await expectOk('participant_departure_info: şoför sadece QR okutulduysa, plaka herkese', async () => {
+  const a = (await asUser(f7In, `select public.participant_departure_info($1) r`, [f7Dep])).rows[0].r;
+  const b = (await asUser(f7Paid, `select public.participant_departure_info($1) r`, [f7Dep])).rows[0].r;
+  if (a.driver_phone !== '0533 000 00 07' || a.driver_name !== 'Şoför Veli Can'
+      || b.driver_phone !== null || b.driver_name !== null || b.bus_plate !== '46 D 7') {
+    throw new Error(JSON.stringify([a, b]));
+  }
+});
+await expectOk('tarih silinince şoför satırı da silinir', async () => {
+  const dep = (await scalar(`insert into public.tour_departures (tour_id, departure_at, capacity)
+    values ($1, now() + interval '9 days', 3) returning id`, [tour])).id;
+  await asUser(admin, `insert into public.departure_drivers (departure_id, driver_name) values ($1, 'Geçici')`, [dep]);
+  await asUser(admin, `delete from public.tour_departures where id = $1`, [dep]);
+  const r = await scalar(`select count(*)::int n from public.departure_drivers where departure_id = $1`, [dep]);
+  if (r.n !== 0) throw new Error(String(r.n));
+});
+
+// ─── Son düzlük: dış müşteri uygulamadan bilet alamaz (migration 18) ─────
+const f8Dep = (await scalar(`insert into public.tour_departures (tour_id, departure_at, capacity)
+  values ($1, now() + interval '4 days', 5) returning id`, [tour])).id;
+const f8Outside = await mkUser('customer', company, 'Dış Müşteri');
+await expectError('dış müşteri uygulamadan bilet alamaz', 'company_customer_cannot_book', () => asUser(f8Outside,
+  `select * from public.book_ticket($1, 'Dış Müşteri')`, [f8Dep]));
+await expectOk('reddedilen satın almada koltuk düşmez', async () => {
+  const d = await scalar(`select seats_left from public.tour_departures where id = $1`, [f8Dep]);
+  if (d.seats_left !== 5) throw new Error(String(d.seats_left));
+});
+await expectOk('firma dış müşteriye panelden bilet keser', async () => {
+  const t = (await asUser(admin, `select * from public.admin_issue_ticket($1, $2)`, [f8Dep, f8Outside])).rows[0];
+  if (t.source !== 'panel' || t.status !== 'paid') throw new Error(JSON.stringify(t));
+});
+await expectOk('uygulama müşterisi yine bilet alır', async () => {
+  const buyer = await mkUser(null, null, 'Uygulama Müşterisi');
+  const t = (await asUser(buyer, `select * from public.book_ticket($1, 'Uygulama Müşterisi')`, [f8Dep])).rows[0];
+  if (t.source !== 'app') throw new Error(JSON.stringify(t));
+});
+
 console.log(failures === 0 ? '\nTÜM TESTLER GEÇTİ' : `\n${failures} TEST BAŞARISIZ`);
 process.exit(failures === 0 ? 0 : 1);

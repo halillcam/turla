@@ -6,6 +6,7 @@ import 'package:turla_core/turla_core.dart';
 
 import 'app/turla_app.dart';
 import 'core/di/injection.dart';
+import 'features/notifications/data/datasources/local_notification_data_source.dart';
 import 'features/notifications/data/datasources/push_messaging_data_source.dart';
 
 Future<void> main() async {
@@ -21,7 +22,11 @@ Future<void> main() async {
   await TurlaSupabase.initialize();
   // google-services.json yoksa push kapalı başlar; uygulama yine çalışır.
   final pushMessaging = await FirebasePushMessagingDataSource.initialize();
-  configureDependencies(pushMessaging: pushMessaging);
+  // Sesli, üstten düşen "Tur duyuruları" kanalı + uygulama açıkken sistem bildirimi.
+  final localNotifications = pushMessaging.isAvailable
+      ? await FlutterLocalNotificationDataSource.initialize()
+      : const DisabledLocalNotificationDataSource();
+  configureDependencies(pushMessaging: pushMessaging, localNotifications: localNotifications);
   Bloc.observer = const TurlaBlocObserver();
 
   runApp(const TurlaApp());

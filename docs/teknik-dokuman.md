@@ -226,7 +226,7 @@ Bir QR kod sadece bir kez kullanılabilir. **Okutma internet ister:** bağlantı
 
 ### 5.7 Tur günü: aktif tur, sohbet ve duyurular
 
-1. Müşteri bilet detayında **"Aktif tur"** düğmesine basar (bilet geçerliyse ve tur bitmediyse görünür). Ekranda tarih, **tur sorumlusunun adı** ve **arama düğmesi** (basınca telefonun arama uygulaması açılır), araç ve şoför (aranabilir), firma, son duyuru ve tur programı vardır. Bu bilgiler `participant_departure_info` ile tek istekte gelir; tur sorumlusunun telefonu sadece o tarihte geçerli bileti olana ve tur bitene kadar döner.
+1. Müşteri bilet detayında **"Aktif tur"** düğmesine basar (bilet geçerliyse ve tur bitmediyse görünür). Ekranda tarih, **tur sorumlusunun adı** ve **arama düğmesi** (basınca telefonun arama uygulaması açılır), araç, şoför (sadece QR okutulduktan sonra; aranabilir), firma, son duyuru ve tur programı vardır. Bu bilgiler `participant_departure_info` ile tek istekte gelir; tur sorumlusunun telefonu sadece o tarihte geçerli bileti olana ve tur bitene kadar döner.
 2. **Tur sohbeti ve duyurular QR okutulunca açılır.** Okutulmadan önce ekranda "QR kodun okutulunca açılır" yazar.
 3. **Tur sohbeti:** QR'ı okutulmuş yolcular, o tarihin tur sorumlusu ve firma yöneticisi (panelden) yazar. Sadece ad-soyad görünür; tur sorumlusunun mesajında "Tur sorumlusu", firmanınkinde "Firma" etiketi vardır. Son 50 mesaj gelir, yukarı kaydırınca öncekiler. Yeni mesajlar ekran açıkken canlı düşer. Yolcu kendi mesajını, tur sorumlusu ve firma her mesajı silebilir. Mesaj en fazla 2000 karakter; dakikada en fazla 20 mesaj.
 4. **Turu bitirme talebi açıldıysa** sohbet salt okunur olur. **Tur tamamlanınca sohbet yolculardan ve tur sorumlusundan tamamen gizlenir**; mesajlar silinmez, veritabanında kalır ve firma yöneticisi panelden okumaya devam eder.
@@ -562,7 +562,8 @@ Dosyalar `packages/core/assets/fonts` altında, SIL Open Font License (OFL) lisa
 | `companies` | Tur firmaları | `name`, `city_id`, `phone`, `logo_url`, `is_active` |
 | `tours` | Turun kendisi | `company_id`, `title`, `description`, `extra_detail`, `price`, `city_id` (kalkış ili), `region`, `image_url`, `is_active` |
 | `tour_program_days` | Gün gün program | `tour_id`, `day_no`, `title`, `activities` (liste), `sort_order` |
-| `tour_departures` | Turun bir tarihi | `tour_id`, `departure_at`, `capacity`, `seats_left`, `guide_id`, `bus_plate`, `driver_name`, `driver_phone`, `status` |
+| `tour_departures` | Turun bir tarihi | `tour_id`, `departure_at`, `capacity`, `seats_left`, `guide_id`, `bus_plate`, `status` |
+| `departure_drivers` | Tarihin şoförü (ayrı tablo) | `departure_id`, `driver_name`, `driver_phone`. Sadece firma, o tarihin tur sorumlusu ve QR'ı okutulmuş yolcu okur; misafir ve henüz okutulmamış yolcu göremez |
 
 **Kullanıcılar**
 
@@ -639,7 +640,7 @@ Bu fonksiyonlar uygulamadan çağrılır ve veritabanında **tek seferde** çal�
 | `admin_issue_ticket` | Firma yöneticisi | Panelden açılmış müşteriye bilet keser, ödemeyi "elden" yazar | `not_allowed`, `departure_not_found`, `tour_not_available`, `departure_not_bookable`, `invalid_customer`, `no_seats_left`, `already_has_ticket` |
 | `set_profile_active` | Firma yöneticisi, sistem yöneticisi | Hesabı aktif ya da pasif yapar | `not_allowed`, `profile_not_found`, `cannot_change_self` |
 | `save_tour_program` | Firma yöneticisi | Gün gün programı tek seferde kaydeder | `invalid_program` |
-| `participant_departure_info` | Bileti olan müşteri | Aktif tur ekranı: tarih, araç, şoför, firma, tur sorumlusunun adı ve telefonu, program, son duyuru (QR okutulduysa), sohbete yazılabilir mi | `not_allowed`, `departure_not_active` |
+| `participant_departure_info` | Bileti olan müşteri | Aktif tur ekranı: tarih, araç, şoför (QR okutulduysa), firma, tur sorumlusunun adı ve telefonu, program, son duyuru (QR okutulduysa), sohbete yazılabilir mi | `not_allowed`, `departure_not_active` |
 | `cancel_departure` | Firma yöneticisi, sistem yöneticisi | Başlamamış tarihi iptal eder: geçerli biletler iptal, her ödemeye tam iade, koltuklar boşalır, bileti olan yolculara bildirim (push) gider | `departure_not_found`, `not_allowed`, `departure_not_cancellable` |
 | `register_device_token` | Giriş yapmış kullanıcı | Telefonun push kaydını hesaba bağlar (başka hesaptaysa bu hesaba geçirir) | `not_allowed`, `invalid_token` |
 
@@ -828,6 +829,8 @@ Veritabanındaki her değişiklik sıralı bir SQL dosyası olarak saklanır. Ç
 | 14 | `chat` | Sohbetin tur bitince gizlenmesi, gönderen rolü, mesaj/duyuru hız sınırı, aktif tur bilgisi, cihaz kaydı, Realtime yayını, push tetikleyicisi (pg_net), firma duyuruları |
 | 15 | `pg_net_schema` | pg_net eklentisinin `extensions` şemasına taşınması |
 | 16 | `departure_cancel` | Panelden tarih iptali (`cancel_departure`): biletler iptal, tam iade, yolculara bildirim |
+| 17 | `departure_drivers` | Şoför adı ve telefonunun herkese açık `tour_departures` tablosundan ayrı, satır bazlı yetkili tabloya taşınması (güvenlik denetimi) |
+| 18 | `company_customer_booking` | Firmanın panelden açtığı dış müşteri (MUS-) uygulamadan kendi başına bilet alamaz; turunu firma tarih penceresinden ekler |
 
 ---
 
@@ -837,6 +840,9 @@ Veritabanındaki her değişiklik sıralı bir SQL dosyası olarak saklanır. Ç
 |---|---|---|
 | Sunucu | Firebase yerine Supabase | Tur → tarih → bilet → ödeme ilişkisi ve koltuk takibi ilişkisel veritabanına daha uygun; ücretsiz planda görsel depolama da var |
 | Ödeme | MVP'de demo ödeme | Gerçek ödeme altyapısı için şirket kurulması gerekiyor; akış, gerçek ödeme kolayca eklenebilecek şekilde kuruldu |
+| Dış müşteri ve tur sorumlusu | Panelde tur tarihinin penceresinden açılır ("Dış müşteri ekle", "Yeni tur sorumlusu"); "Personel ve müşteriler" sadece liste ve şifre sıfırlama | Firma hesabı her zaman belirli bir tarihe bağlı açılır; dış müşteri mobilde sadece kendi turunu (Turum) ve profilini görür |
+| Şoför bilgisi | Ayrı tabloda; sadece firma, o tarihin tur sorumlusu ve QR'ı okutulmuş yolcu görür | Kişisel veri (telefon) herkese açık tur listesinden ayrıldı (güvenlik denetimi) |
+| Push bildirimi | "Tur duyuruları" adlı yüksek önemli Android kanalı; uygulama açıkken de sistem bildirimi | Diğer uygulamalardaki gibi sesli ve ekranın üstünden düşen bildirim |
 | İptal | Kalkıştan 1 saat öncesine kadar, tam iade | Müşteri için basit ve adil bir kural |
 | Bilet sayısı | Müşteri her seferinde sadece kendine bir bilet alır | MVP'de yolcu ile hesap sahibi aynı kişi; çoklu yolcu sonraki sürümde |
 | TC kimlik no | Sorulmuyor | Gereksiz kişisel veri tutulmuyor; gerekirse ileride eklenir |

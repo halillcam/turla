@@ -27,6 +27,7 @@ import '../../features/live_tour/presentation/cubit/announcements_cubit.dart';
 import '../../features/live_tour/presentation/cubit/chat_cubit.dart';
 import '../../features/notifications/data/datasources/device_token_remote_data_source.dart';
 import '../../features/notifications/data/datasources/notification_data_sources.dart';
+import '../../features/notifications/data/datasources/local_notification_data_source.dart';
 import '../../features/notifications/data/datasources/push_messaging_data_source.dart';
 import '../../features/notifications/data/repositories/notification_repository_impl.dart';
 import '../../features/notifications/data/repositories/push_repository_impl.dart';
@@ -57,7 +58,10 @@ final GetIt getIt = GetIt.instance;
 ///
 /// Repository'ler tek örnek (singleton) olarak, ekranlara ait Cubit'ler her
 /// ekran açılışında yeni örnek (factory) olarak oluşturulur.
-void configureDependencies({required PushMessagingDataSource pushMessaging}) {
+void configureDependencies({
+  required PushMessagingDataSource pushMessaging,
+  LocalNotificationDataSource localNotifications = const DisabledLocalNotificationDataSource(),
+}) {
   getIt
     // Altyapı
     ..registerLazySingleton<SupabaseClient>(() => TurlaSupabase.client)
@@ -113,6 +117,7 @@ void configureDependencies({required PushMessagingDataSource pushMessaging}) {
     ..registerLazySingleton<PushRepositoryImpl>(
       () => PushRepositoryImpl(
         messagingDataSource: pushMessaging,
+        localNotifications: localNotifications,
         tokenDataSource: DeviceTokenRemoteDataSourceImpl(getIt()),
       ),
     )

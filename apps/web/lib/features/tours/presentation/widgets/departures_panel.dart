@@ -36,11 +36,14 @@ class DeparturesPanel extends StatelessWidget {
 
   Future<void> _openParticipants(BuildContext context, Departure departure) async {
     final cubit = context.read<DeparturesCubit>();
-    final soldSeats = await showParticipantsDialog(
+    final result = await showParticipantsDialog(
       context,
       companyId: cubit.companyId,
       departure: departure,
     );
+    if (result == null) return;
+    cubit.replaceDeparture(result.departure);
+    final soldSeats = result.soldSeats;
     if (soldSeats != null) cubit.setSoldSeats(departure.id, soldSeats);
   }
 
@@ -93,13 +96,16 @@ class DeparturesPanel extends StatelessWidget {
         children: [
           Padding(
             padding: AppPaddings.verticalLg,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton.icon(
-                onPressed: state.isBusy ? null : () => _openForm(context),
-                icon: const Icon(Icons.add),
-                label: const Text(AppStrings.newDeparture),
-              ),
+            child: Row(
+              children: [
+                const Expanded(child: Text(AppStrings.departuresHint, style: PanelTextStyles.body)),
+                const SizedBox(width: AppSpacing.md),
+                FilledButton.icon(
+                  onPressed: state.isBusy ? null : () => _openForm(context),
+                  icon: const Icon(Icons.add),
+                  label: const Text(AppStrings.newDeparture),
+                ),
+              ],
             ),
           ),
           Expanded(
@@ -107,72 +113,81 @@ class DeparturesPanel extends StatelessWidget {
                 ? const StatusView.message(message: AppStrings.departuresEmpty)
                 : SingleChildScrollView(
                     child: PanelTableCard(
-                      child: DataTable(
-                        columns: const [
-                          DataColumn(label: Text(AppStrings.departureDate)),
-                          DataColumn(label: Text(AppStrings.seatsColumn)),
-                          DataColumn(label: Text(AppStrings.departureGuide)),
-                          DataColumn(label: Text(AppStrings.busPlate)),
-                          DataColumn(label: Text(AppStrings.statusColumn)),
-                          DataColumn(label: SizedBox.shrink()),
-                        ],
-                        rows: [
-                          for (final departure in state.departures)
-                            DataRow(
-                              cells: [
-                                DataCell(Text(Formatters.dateTime(departure.departureAt))),
-                                DataCell(Text('${departure.soldSeats} / ${departure.capacity}')),
-                                DataCell(
-                                  Text(state.guideName(departure.guideId) ?? AppStrings.noGuide),
-                                ),
-                                DataCell(Text(departure.busPlate ?? AppStrings.empty)),
-                                DataCell(
-                                  ToneBadge(
-                                    label: departure.status.label,
-                                    tone: departure.status.tone,
+                      // Dar ekranda işlem düğmeleri kesilmesin diye yatay kaydırılır.
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: DataTable(
+                          // Satıra tıklayınca tarihin penceresi açılır (seçim kutusu yok).
+                          showCheckboxColumn: false,
+                          columns: const [
+                            DataColumn(label: Text(AppStrings.departureDate)),
+                            DataColumn(label: Text(AppStrings.seatsColumn)),
+                            DataColumn(label: Text(AppStrings.departureGuide)),
+                            DataColumn(label: Text(AppStrings.busPlate)),
+                            DataColumn(label: Text(AppStrings.statusColumn)),
+                            DataColumn(label: SizedBox.shrink()),
+                          ],
+                          rows: [
+                            for (final departure in state.departures)
+                              DataRow(
+                                onSelectChanged: state.isBusy
+                                    ? null
+                                    : (_) => _openParticipants(context, departure),
+                                cells: [
+                                  DataCell(Text(Formatters.dateTime(departure.departureAt))),
+                                  DataCell(Text('${departure.soldSeats} / ${departure.capacity}')),
+                                  DataCell(
+                                    Text(state.guideName(departure.guideId) ?? AppStrings.noGuide),
                                   ),
-                                ),
-                                DataCell(
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      IconButton(
-                                        onPressed: state.isBusy
-                                            ? null
-                                            : () => _openParticipants(context, departure),
-                                        icon: const Icon(Icons.people_outline),
-                                        tooltip: AppStrings.participants,
-                                      ),
-                                      IconButton(
-                                        onPressed: state.isBusy || !departure.isEditable
-                                            ? null
-                                            : () => _openForm(context, departure: departure),
-                                        icon: const Icon(Icons.edit_outlined),
-                                        tooltip: departure.isEditable
-                                            ? AppStrings.edit
-                                            : AppStrings.departureLocked,
-                                      ),
-                                      if (departure.canBeCancelledAt(now))
+                                  DataCell(Text(departure.busPlate ?? AppStrings.empty)),
+                                  DataCell(
+                                    ToneBadge(
+                                      label: departure.status.label,
+                                      tone: departure.status.tone,
+                                    ),
+                                  ),
+                                  DataCell(
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TextButton.icon(
+                                          onPressed: state.isBusy
+                                              ? null
+                                              : () => _openParticipants(context, departure),
+                                          icon: const Icon(Icons.people_outline),
+                                          label: const Text(AppStrings.participants),
+                                        ),
+                                        IconButton(
+                                          onPressed: state.isBusy || !departure.isEditable
+                                              ? null
+                                              : () => _openForm(context, departure: departure),
+                                          icon: const Icon(Icons.edit_outlined),
+                                          tooltip: departure.isEditable
+                                              ? AppStrings.edit
+                                              : AppStrings.departureLocked,
+                                        ),
+                                        if (departure.canBeCancelledAt(now))
+                                          IconButton(
+                                            onPressed: state.isBusy
+                                                ? null
+                                                : () => _cancel(context, departure),
+                                            icon: const Icon(Icons.event_busy_outlined),
+                                            tooltip: AppStrings.cancelDeparture,
+                                          ),
                                         IconButton(
                                           onPressed: state.isBusy
                                               ? null
-                                              : () => _cancel(context, departure),
-                                          icon: const Icon(Icons.event_busy_outlined),
-                                          tooltip: AppStrings.cancelDeparture,
+                                              : () => _delete(context, departure),
+                                          icon: const Icon(Icons.delete_outline),
+                                          tooltip: AppStrings.delete,
                                         ),
-                                      IconButton(
-                                        onPressed: state.isBusy
-                                            ? null
-                                            : () => _delete(context, departure),
-                                        icon: const Icon(Icons.delete_outline),
-                                        tooltip: AppStrings.delete,
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                        ],
+                                ],
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

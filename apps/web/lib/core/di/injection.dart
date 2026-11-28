@@ -120,6 +120,7 @@ void configureDependencies() {
         departure: departure,
         ticketRepository: getIt(),
         accountRepository: getIt(),
+        tourRepository: getIt(),
       ),
     )
     ..registerFactoryParam<CompletionsCubit, String, void>(

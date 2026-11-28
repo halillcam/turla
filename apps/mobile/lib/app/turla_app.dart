@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:turla_core/turla_core.dart';
 
-import '../core/constants/strings.dart';
 import '../core/di/injection.dart';
 import '../features/auth/presentation/bloc/session_bloc.dart';
 import '../features/auth/presentation/utils/auth_failure_message.dart';
@@ -14,6 +13,7 @@ import '../features/live_tour/presentation/screens/announcements_screen.dart';
 import '../features/notifications/presentation/cubit/notification_center_cubit.dart';
 import 'router/app_router.dart';
 import 'router/app_routes.dart';
+import 'router/password_recovery_gate.dart';
 
 /// Mobil uygulamanın kök widget'ı. Oturum, seçili il ve bildirim merkezi
 /// uygulama boyunca yaşar.
@@ -34,6 +34,12 @@ class _TurlaAppState extends State<TurlaApp> {
   late final AppRouter _appRouter;
   StreamSubscription<void>? _passwordRecovery;
 
+  /// Dış müşteri oturumu açılınca (giriş ya da uygulama açılışı) bir kez Turum'a gidilir.
+  bool _wasOutsideCustomer = false;
+
+  /// Şifre sıfırlama bağlantısı: yeni şifre ekranına oturum hazır olunca gidilir.
+  final _recovery = PasswordRecoveryGate();
+
   @override
   void initState() {
     super.initState();
@@ -41,10 +47,12 @@ class _TurlaAppState extends State<TurlaApp> {
     _selectedCityCubit = getIt<SelectedCityCubit>()..load();
     _notificationCenter = getIt<NotificationCenterCubit>();
     _appRouter = AppRouter(sessionBloc: _sessionBloc, selectedCityCubit: _selectedCityCubit);
-    // Şifre sıfırlama bağlantısıyla açıldı: oturum kuruldu, yeni şifre ekranı açılır.
-    _passwordRecovery = getIt<AuthRepository>().passwordRecoveryRequests.listen(
-      (_) => _appRouter.router.go(AppRoutes.resetPassword),
-    );
+    // Şifre sıfırlama bağlantısıyla açıldı: oturum profili yüklenince yeni şifre ekranı açılır.
+    _passwordRecovery = getIt<AuthRepository>().passwordRecoveryRequests.listen((_) {
+      if (_recovery.onRecoveryRequested(isSignedIn: _sessionBloc.state.isSignedIn)) {
+        _appRouter.router.go(AppRoutes.resetPassword);
+      }
+    });
   }
 
   @override
@@ -58,6 +66,14 @@ class _TurlaAppState extends State<TurlaApp> {
   }
 
   void _onSessionChanged(BuildContext context, SessionState state) {
+    final isOutside = state.isOutsideCustomer;
+    if (isOutside && !_wasOutsideCustomer) _appRouter.router.go(AppRoutes.myTickets);
+    _wasOutsideCustomer = isOutside;
+    // Bekleyen şifre sıfırlama en son gelir: yeni şifre ekranı her şeyin önüne geçer.
+    if (_recovery.onSessionChanged(isSignedIn: state.isSignedIn)) {
+      _appRouter.router.go(AppRoutes.resetPassword);
+    }
+
     final profile = state.profile;
     if (profile != null) _selectedCityCubit.adoptFromProfile(profile);
     _notificationCenter.sessionChanged(isCustomer: profile?.role == UserRole.customer);
@@ -85,24 +101,6 @@ class _TurlaAppState extends State<TurlaApp> {
     extra: const AnnouncementsScreenArgs(),
   );
 
-  /// Uygulama açıkken gelen bildirim kısa mesaj olarak gösterilir.
-  void _onForeground(ForegroundNotice notice) {
-    final departureId = notice.departureId;
-    _messengerKey.currentState
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('${notice.title}: ${notice.body}'),
-          action: departureId == null
-              ? null
-              : SnackBarAction(
-                  label: AppStrings.show,
-                  onPressed: () => _openAnnouncements(departureId),
-                ),
-        ),
-      );
-  }
-
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
@@ -118,11 +116,6 @@ class _TurlaAppState extends State<TurlaApp> {
             listenWhen: (previous, current) =>
                 current.openRequest != null && previous.openRequest != current.openRequest,
             listener: (_, state) => _onOpenRequest(state.openRequest!),
-          ),
-          BlocListener<NotificationCenterCubit, NotificationCenterState>(
-            listenWhen: (previous, current) =>
-                current.foreground != null && previous.foreground != current.foreground,
-            listener: (_, state) => _onForeground(state.foreground!),
           ),
         ],
         child: MaterialApp.router(

@@ -52,4 +52,11 @@ abstract final class AppRoutes {
 
   /// Misafirin girebildiği giriş ekranları.
   static const Set<String> authRoutes = {login, register, forgotPassword};
+
+  /// Dış müşterinin (MUS-) açabildiği ekranlar.
+  static bool isOutsideCustomerRoute(String location) =>
+      location == myTickets ||
+      location.startsWith('$myTickets/') ||
+      location == profile ||
+      location == notifications;
 }

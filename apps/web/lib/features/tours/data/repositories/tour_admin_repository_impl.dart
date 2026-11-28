@@ -16,6 +16,10 @@ class TourAdminRepositoryImpl implements TourAdminRepository {
   static const String imageBucket = 'tour-images';
   static const String _jpegMime = 'image/jpeg';
 
+  /// Her yükleme yeni bir dosya adı alır, içerik hiç değişmez: telefon ve CDN görseli
+  /// bir yıl boyunca yeniden sormadan önbellekten kullanır (Storage kotası için).
+  static const String _imageCacheSeconds = '31536000';
+
   final SupabaseClient _client;
   final DateTime Function() _clock;
 
@@ -85,7 +89,7 @@ class TourAdminRepositoryImpl implements TourAdminRepository {
         await _images.uploadBinary(
           path,
           jpegBytes,
-          fileOptions: const FileOptions(contentType: _jpegMime),
+          fileOptions: const FileOptions(contentType: _jpegMime, cacheControl: _imageCacheSeconds),
         );
         final url = _images.getPublicUrl(path);
         final row = await _client
@@ -167,7 +171,11 @@ class TourAdminRepositoryImpl implements TourAdminRepository {
         .insert({...DepartureModel.toRow(draft), 'tour_id': tourId})
         .select(DepartureModel.columns)
         .single();
-    return DepartureModel.fromRow(row);
+    final departure = DepartureModel.fromRow(row);
+    final hasDriver =
+        (draft.driverName?.trim().isNotEmpty ?? false) ||
+        (draft.driverPhone?.trim().isNotEmpty ?? false);
+    return hasDriver ? _saveDriver(departure, draft) : departure;
   });
 
   @override
@@ -179,8 +187,21 @@ class TourAdminRepositoryImpl implements TourAdminRepository {
             .eq('id', departureId)
             .select(DepartureModel.columns)
             .single();
-        return DepartureModel.fromRow(row);
+        return _saveDriver(DepartureModel.fromRow(row), draft);
       });
+
+  /// Şoför bilgisi ayrı tabloya yazılır (migration 17); dönen tarih yazılan değerleri taşır.
+  Future<Departure> _saveDriver(Departure departure, DepartureDraft draft) async {
+    final row = await _client
+        .from(DepartureModel.driversTable)
+        .upsert(DepartureModel.driverRow(departure.id, draft), onConflict: 'departure_id')
+        .select('driver_name, driver_phone')
+        .single();
+    return departure.withDriver(
+      name: row['driver_name'] as String?,
+      phone: row['driver_phone'] as String?,
+    );
+  }
 
   @override
   Future<void> deleteDeparture(String departureId) => guardPanel(() async {

@@ -100,7 +100,35 @@ void main() {
       expect(row.containsKey('seats_left'), isFalse);
       expect(row.containsKey('status'), isFalse);
       expect(row['bus_plate'], isNull);
-      expect(row['driver_name'], 'Ali');
+      // Şoför bilgisi tour_departures'a değil, ayrı tabloya yazılır (migration 17).
+      expect(row.containsKey('driver_name'), isFalse);
+      final driver = DepartureModel.driverRow(
+        'd1',
+        DepartureDraft(departureAt: DateTime.utc(2026, 12, 1), capacity: 20, driverName: ' Ali '),
+      );
+      expect(driver, {'departure_id': 'd1', 'driver_name': 'Ali', 'driver_phone': null});
+    });
+
+    test('tarih satırı şoför bilgisini gömülü ilişkiden okur; yoksa boş', () {
+      final base = {
+        'id': 'd1',
+        'tour_id': 't1',
+        'departure_at': '2026-12-04T04:00:00Z',
+        'capacity': 40,
+        'seats_left': 39,
+        'status': 'scheduled',
+        'guide_id': null,
+        'bus_plate': '46 ABC 101',
+      };
+      final withDriver = DepartureModel.fromRow({
+        ...base,
+        'driver': {'driver_name': 'Mehmet Kaya', 'driver_phone': '0533'},
+      });
+      final without = DepartureModel.fromRow({...base, 'driver': null});
+      expect(withDriver.driverName, 'Mehmet Kaya');
+      expect(withDriver.driverPhone, '0533');
+      expect(without.driverName, isNull);
+      expect(without.busPlate, '46 ABC 101');
     });
 
     test('program günü JSON\'u boş etkinlikleri atar', () {

@@ -65,6 +65,20 @@ class Departure extends Equatable {
     driverPhone: driverPhone,
   );
 
+  /// Şoför bilgisi ayrı kaydedildikten sonraki hali.
+  Departure withDriver({String? name, String? phone}) => Departure(
+    id: id,
+    tourId: tourId,
+    departureAt: departureAt,
+    capacity: capacity,
+    seatsLeft: seatsLeft,
+    status: status,
+    guideId: guideId,
+    busPlate: busPlate,
+    driverName: name,
+    driverPhone: phone,
+  );
+
   DepartureDraft toDraft() => DepartureDraft(
     departureAt: departureAt,
     capacity: capacity,

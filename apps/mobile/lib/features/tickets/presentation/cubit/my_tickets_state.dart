@@ -24,6 +24,12 @@ final class MyTicketsState extends Equatable {
       tickets.where((ticket) => ticket.isActive).toList()
         ..sort((left, right) => left.departureAt.compareTo(right.departureAt));
 
+  /// Dış müşterinin (MUS-) Turum sekmesinde doğrudan açılacak bilet: en yakın geçerli bilet.
+  Ticket? get ticketToOpen {
+    final list = upcoming;
+    return list.isEmpty ? null : list.first;
+  }
+
   /// İptal edilen, tamamlanan veya katılınmayan biletler, en yeni önce.
   List<Ticket> get past =>
       tickets.where((ticket) => !ticket.isActive).toList()

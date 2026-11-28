@@ -17,15 +17,25 @@ class TourImage extends StatelessWidget {
     final url = imageUrl;
     if (url == null || url.isEmpty) return _Placeholder(height: height);
 
-    return CachedNetworkImage(
-      imageUrl: url,
-      cacheManager: TurlaImageCacheManager.instance,
-      height: height,
-      width: double.infinity,
-      fit: BoxFit.cover,
-      fadeInDuration: AppDurations.normal,
-      placeholder: (_, _) => _Placeholder(height: height),
-      errorWidget: (_, _, _) => _Placeholder(height: height),
+    // Görsel (1280 px) ekrandaki genişliğe göre küçültülerek çözülür: liste kartlarında
+    // bellek ve kaydırma akıcılığı için. Dosyanın kendisi önbellekte tam boyutta kalır.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final decodeWidth = constraints.hasBoundedWidth
+            ? (constraints.maxWidth * MediaQuery.devicePixelRatioOf(context)).round()
+            : null;
+        return CachedNetworkImage(
+          imageUrl: url,
+          cacheManager: TurlaImageCacheManager.instance,
+          height: height,
+          width: double.infinity,
+          memCacheWidth: decodeWidth,
+          fit: BoxFit.cover,
+          fadeInDuration: AppDurations.normal,
+          placeholder: (_, _) => _Placeholder(height: height),
+          errorWidget: (_, _, _) => _Placeholder(height: height),
+        );
+      },
     );
   }
 }

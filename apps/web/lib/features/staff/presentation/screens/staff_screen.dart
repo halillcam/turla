@@ -14,7 +14,8 @@ import '../cubit/staff_cubit.dart';
 import '../widgets/account_form_dialog.dart';
 import '../widgets/member_table.dart';
 
-/// Tur sorumluları ve dışarıdan eklenen müşteriler.
+/// Tur sorumluları ve dışarıdan eklenen müşteriler: liste ve şifre sıfırlama.
+/// Hesaplar bir tur tarihinin penceresinden açılır ("Yeni tur sorumlusu", "Dış müşteri ekle").
 class StaffScreen extends StatelessWidget {
   const StaffScreen({required this.companyId, super.key});
 
@@ -31,27 +32,6 @@ class StaffScreen extends StatelessWidget {
 
 class _StaffView extends StatelessWidget {
   const _StaffView();
-
-  Future<void> _create(BuildContext context, UserRole role) async {
-    final cubit = context.read<StaffCubit>();
-    final created = await showAccountFormDialog(
-      context,
-      title: role == UserRole.guide ? AppStrings.newGuide : AppStrings.newCustomer,
-      withEmail: false,
-      onSubmit: (values) => cubit.create(
-        role: role,
-        fullName: values.fullName,
-        password: values.password,
-        phone: values.phone,
-      ),
-    );
-    if (created != null && context.mounted) await showCreatedAccountDialog(context, created);
-  }
-
-  Future<void> _toggle(BuildContext context, StaffCubit cubit, StaffMember member) async {
-    final result = await cubit.toggleActive(member);
-    if (!result.isSuccess && context.mounted) showMessage(context, result.failure!.message);
-  }
 
   Future<void> _resetPassword(BuildContext context, StaffCubit cubit, StaffMember member) async {
     final confirmed = await showConfirmDialog(
@@ -79,18 +59,6 @@ class _StaffView extends StatelessWidget {
       length: 2,
       child: PanelPage(
         title: AppStrings.staffTitle,
-        actions: [
-          OutlinedButton.icon(
-            onPressed: state.isBusy ? null : () => _create(context, UserRole.customer),
-            icon: const Icon(Icons.person_add_alt),
-            label: const Text(AppStrings.newCustomer),
-          ),
-          FilledButton.icon(
-            onPressed: state.isBusy ? null : () => _create(context, UserRole.guide),
-            icon: const Icon(Icons.badge_outlined),
-            label: const Text(AppStrings.newGuide),
-          ),
-        ],
         child: switch (state.status) {
           LoadStatus.initial || LoadStatus.loading => const StatusView.loading(),
           LoadStatus.failure => StatusView.message(
@@ -108,19 +76,23 @@ class _StaffView extends StatelessWidget {
               Expanded(
                 child: TabBarView(
                   children: [
-                    MemberTable(
-                      members: state.guides,
-                      emptyMessage: AppStrings.guidesEmpty,
-                      enabled: !state.isBusy,
-                      onToggleActive: (m) => _toggle(context, cubit, m),
-                      onResetPassword: (m) => _resetPassword(context, cubit, m),
+                    _HintedTable(
+                      hint: AppStrings.guidesTourHint,
+                      table: MemberTable(
+                        members: state.guides,
+                        emptyMessage: AppStrings.guidesEmpty,
+                        enabled: !state.isBusy,
+                        onResetPassword: (m) => _resetPassword(context, cubit, m),
+                      ),
                     ),
-                    MemberTable(
-                      members: state.customers,
-                      emptyMessage: AppStrings.customersEmpty,
-                      enabled: !state.isBusy,
-                      onToggleActive: (m) => _toggle(context, cubit, m),
-                      onResetPassword: (m) => _resetPassword(context, cubit, m),
+                    _HintedTable(
+                      hint: AppStrings.customersTourHint,
+                      table: MemberTable(
+                        members: state.customers,
+                        emptyMessage: AppStrings.customersEmpty,
+                        enabled: !state.isBusy,
+                        onResetPassword: (m) => _resetPassword(context, cubit, m),
+                      ),
                     ),
                   ],
                 ),
@@ -129,6 +101,28 @@ class _StaffView extends StatelessWidget {
           ),
         },
       ),
+    );
+  }
+}
+
+/// Üstte yol tarifi bandı, altta tablo.
+class _HintedTable extends StatelessWidget {
+  const _HintedTable({required this.hint, required this.table});
+
+  final String hint;
+  final Widget table;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: AppPaddings.verticalLg,
+          child: ToneBanner(message: hint),
+        ),
+        Expanded(child: table),
+      ],
     );
   }
 }

@@ -71,18 +71,10 @@ class NotificationCenterCubit extends Cubit<NotificationCenterState> {
     unawaited(refresh());
   }
 
+  /// Uygulama açıkken gelen bildirim telefonda sistem bildirimi olarak gösterildi
+  /// (push deposu); burada sadece bildirim kutusu ve rozet yenilenir.
   void _onForeground(({String title, String body, String? departureId}) message) {
     if (isClosed) return;
-    emit(
-      state.copyWith(
-        foreground: ForegroundNotice(
-          title: message.title,
-          body: message.body,
-          departureId: message.departureId,
-          seq: state.eventSeq + 1,
-        ),
-      ),
-    );
     unawaited(refresh());
   }
 

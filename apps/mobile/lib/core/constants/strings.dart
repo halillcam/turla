@@ -7,6 +7,9 @@ abstract final class AppStrings {
   static const String back = 'Geri';
   static const String change = 'Değiştir';
   static const String show = 'Gör';
+  static const String announcementsChannelName = 'Tur duyuruları';
+  static const String announcementsChannelDescription =
+      'Tur sorumlusunun gönderdiği duyurular ve tarih değişiklikleri.';
   static const String nameSeparator = ' · ';
   static const String appTagline = "Anadolu'yu yerel firmalarla gez";
 
@@ -147,6 +150,10 @@ abstract final class AppStrings {
 
   // Turlarım
   static const String navMyTickets = 'Turlarım';
+  static const String navMyTour = 'Turum';
+  static const String myTourTitle = 'Turum';
+  static const String noAssignedTour =
+      'Size kesilmiş bir tur yok. Turunuz için firmanızla iletişime geçin.';
   static const String myTicketsTitle = 'Turlarım';
   static const String upcomingTickets = 'Yaklaşan';
   static const String pastTickets = 'Geçmiş';
@@ -170,6 +177,8 @@ abstract final class AppStrings {
   static const String departureDate = 'Kalkış';
   static const String vehicle = 'Araç';
   static const String driver = 'Şoför';
+  static const String driverAfterScan = 'QR okutulunca görünür';
+  static const String driverOnActiveTour = 'Aktif tur ekranında';
   static const String companyPhone = 'Firma telefonu';
   static const String pricePaid = 'Ödenen tutar';
   static const String ticketStatus = 'Durum';
@@ -191,6 +200,8 @@ abstract final class AppStrings {
   // Bilet hataları (sunucu kodları)
   static const String errorNotSignedIn = 'Bu işlem için giriş yapmalısın.';
   static const String errorOnlyCustomersCanBook = 'Bilet sadece müşteri hesabıyla alınabilir.';
+  static const String errorCompanyCustomerCannotBook =
+      'Bu hesapla uygulamadan bilet alınamaz; turunuzu firmanız ekler.';
   static const String errorDepartureNotFound = 'Bu kalkış tarihi artık yok.';
   static const String errorTourNotAvailable = 'Bu tur şu an satışta değil.';
   static const String errorDepartureNotBookable =

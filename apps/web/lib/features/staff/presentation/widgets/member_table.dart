@@ -5,12 +5,12 @@ import '../../../../core/constants/strings.dart';
 import '../../../../core/widgets/panel_page.dart';
 import '../../domain/entities/staff_member.dart';
 
-/// Hesap tablosu: ad, giriş kimliği, telefon, durum ve aktif/pasif düğmesi.
+/// Hesap tablosu: ad, giriş kimliği, telefon, durum; isteğe bağlı aktif/pasif ve şifre sıfırlama.
 class MemberTable extends StatelessWidget {
   const MemberTable({
     required this.members,
     required this.emptyMessage,
-    required this.onToggleActive,
+    this.onToggleActive,
     this.onResetPassword,
     this.enabled = true,
     this.showLoginId = true,
@@ -20,7 +20,9 @@ class MemberTable extends StatelessWidget {
 
   final List<StaffMember> members;
   final String emptyMessage;
-  final ValueChanged<StaffMember> onToggleActive;
+
+  /// Verilirse aktif/pasif düğmesi gösterilir (Personel sayfasında yok).
+  final ValueChanged<StaffMember>? onToggleActive;
 
   /// Verilirse giriş kimlikli hesaplarda "Şifre sıfırla" gösterilir.
   final ValueChanged<StaffMember>? onResetPassword;
@@ -76,12 +78,13 @@ class MemberTable extends StatelessWidget {
                             onPressed: enabled ? () => onResetPassword!(member) : null,
                             child: const Text(AppStrings.resetPassword),
                           ),
-                        TextButton(
-                          onPressed: enabled ? () => onToggleActive(member) : null,
-                          child: Text(
-                            member.isActive ? AppStrings.makePassive : AppStrings.makeActive,
+                        if (onToggleActive != null)
+                          TextButton(
+                            onPressed: enabled ? () => onToggleActive!(member) : null,
+                            child: Text(
+                              member.isActive ? AppStrings.makePassive : AppStrings.makeActive,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),

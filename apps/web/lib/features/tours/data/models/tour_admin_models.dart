@@ -68,22 +68,35 @@ abstract final class ProgramDayModel {
 /// `tour_departures` satırı ↔ [Departure].
 abstract final class DepartureModel {
   static const String table = 'tour_departures';
+
+  /// Şoför bilgisi ayrı tabloda (migration 17): sadece firma, rehber ve QR okutulmuş yolcu okur.
+  static const String driversTable = 'departure_drivers';
   static const String columns =
       'id, tour_id, departure_at, capacity, seats_left, status, guide_id, bus_plate, '
-      'driver_name, driver_phone';
+      'driver:departure_drivers(driver_name, driver_phone)';
 
-  static Departure fromRow(Map<String, dynamic> row) => Departure(
-    id: row['id'] as String,
-    tourId: row['tour_id'] as String,
-    departureAt: DateTime.parse(row['departure_at'] as String),
-    capacity: (row['capacity'] as num).toInt(),
-    seatsLeft: (row['seats_left'] as num).toInt(),
-    status: DepartureStatus.fromValue(row['status'] as String),
-    guideId: row['guide_id'] as String?,
-    busPlate: row['bus_plate'] as String?,
-    driverName: row['driver_name'] as String?,
-    driverPhone: row['driver_phone'] as String?,
-  );
+  static Departure fromRow(Map<String, dynamic> row) {
+    final driver = _driverOf(row['driver']);
+    return Departure(
+      id: row['id'] as String,
+      tourId: row['tour_id'] as String,
+      departureAt: DateTime.parse(row['departure_at'] as String),
+      capacity: (row['capacity'] as num).toInt(),
+      seatsLeft: (row['seats_left'] as num).toInt(),
+      status: DepartureStatus.fromValue(row['status'] as String),
+      guideId: row['guide_id'] as String?,
+      busPlate: row['bus_plate'] as String?,
+      driverName: driver?['driver_name'] as String?,
+      driverPhone: driver?['driver_phone'] as String?,
+    );
+  }
+
+  /// PostgREST bire bir ilişkide nesne döndürür; eski sürümler tek elemanlı liste verebilir.
+  static Map<String, dynamic>? _driverOf(Object? value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is List && value.isNotEmpty) return value.first as Map<String, dynamic>;
+    return null;
+  }
 
   /// Sadece istemcinin yazabildiği kolonlar (bkz. migration 3 GRANT).
   static Map<String, dynamic> toRow(DepartureDraft draft) => {
@@ -91,6 +104,11 @@ abstract final class DepartureModel {
     'capacity': draft.capacity,
     'guide_id': draft.guideId,
     'bus_plate': _blankToNull(draft.busPlate),
+  };
+
+  /// Şoför satırı; tarih kaydedildikten sonra ayrı tabloya yazılır.
+  static Map<String, dynamic> driverRow(String departureId, DepartureDraft draft) => {
+    'departure_id': departureId,
     'driver_name': _blankToNull(draft.driverName),
     'driver_phone': _blankToNull(draft.driverPhone),
   };

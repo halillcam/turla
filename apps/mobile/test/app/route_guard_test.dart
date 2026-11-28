@@ -53,6 +53,32 @@ void main() {
     expect(redirect('/guidex', guide, withCity), AppRoutes.guideHome);
   });
 
+  test('dış müşteri sadece Turum, profil ve bildirimleri görür; il istenmez', () {
+    const outside = SessionState.signedIn(
+      UserProfile(
+        id: 'mus-1',
+        email: 'mus-1234@staff.turla.app',
+        fullName: 'Dış Müşteri',
+        role: UserRole.customer,
+        isActive: true,
+        companyId: 'company-1',
+      ),
+    );
+    expect(outside.isOutsideCustomer, isTrue);
+    expect(customer.isOutsideCustomer, isFalse);
+    expect(redirect(AppRoutes.tours, outside, noCity), AppRoutes.myTickets);
+    expect(redirect(AppRoutes.tourDetailOf('t1'), outside, withCity), AppRoutes.myTickets);
+    expect(redirect(AppRoutes.checkout, outside, withCity), AppRoutes.myTickets);
+    expect(redirect(AppRoutes.login, outside, withCity), AppRoutes.myTickets);
+    expect(redirect(AppRoutes.splash, outside, noCity), AppRoutes.myTickets);
+    expect(redirect(AppRoutes.myTickets, outside, noCity), isNull);
+    expect(redirect(AppRoutes.ticketDetailOf('k1'), outside, noCity), isNull);
+    expect(redirect(AppRoutes.customerActiveTourOf('d1'), outside, noCity), isNull);
+    expect(redirect(AppRoutes.customerChatOf('d1'), outside, noCity), isNull);
+    expect(redirect(AppRoutes.profile, outside, noCity), isNull);
+    expect(redirect(AppRoutes.notifications, outside, noCity), isNull);
+  });
+
   test('müşteri rehber ekranına giremez', () {
     expect(redirect(AppRoutes.guideHome, customer, withCity), AppRoutes.tours);
     expect(redirect(AppRoutes.guideScanOf('d1'), customer, withCity), AppRoutes.tours);

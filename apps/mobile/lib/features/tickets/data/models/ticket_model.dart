@@ -7,7 +7,9 @@ abstract final class TicketModel {
   static const String columns =
       'id, qr_token, status, passenger_name, passenger_phone, price_paid, created_at, '
       'cancelled_at, scanned_at, '
-      'departure:tour_departures(id, departure_at, status, bus_plate, driver_name, driver_phone, '
+      // Şoför ayrı tabloda (migration 17); RLS sadece QR okutulmuş yolcuya döndürür, yoksa null.
+      'departure:tour_departures(id, departure_at, status, bus_plate, '
+      'driver:departure_drivers(driver_name, driver_phone), '
       'tour:tours(id, title, image_url, company:companies(name, phone))), '
       'payments(type, amount)';
 
@@ -17,6 +19,7 @@ abstract final class TicketModel {
     final departure = row['departure'] as Map<String, dynamic>;
     final tour = departure['tour'] as Map<String, dynamic>;
     final company = tour['company'] as Map<String, dynamic>?;
+    final driver = _driverOf(departure['driver']);
     final payments = ((row['payments'] as List<dynamic>?) ?? const []).cast<Map<String, dynamic>>();
     final refund = payments.where((payment) => payment['type'] == _refund).firstOrNull;
     final cancelledAt = row['cancelled_at'] as String?;
@@ -36,8 +39,8 @@ abstract final class TicketModel {
       departureAt: DateTime.parse(departure['departure_at'] as String),
       departureStatus: DepartureStatus.fromValue(departure['status'] as String),
       busPlate: departure['bus_plate'] as String?,
-      driverName: departure['driver_name'] as String?,
-      driverPhone: departure['driver_phone'] as String?,
+      driverName: driver?['driver_name'] as String?,
+      driverPhone: driver?['driver_phone'] as String?,
       tourId: tour['id'] as String,
       tourTitle: tour['title'] as String,
       tourImageUrl: tour['image_url'] as String?,
@@ -62,8 +65,9 @@ abstract final class TicketModel {
       'departure_at': ticket.departureAt.toUtc().toIso8601String(),
       'status': ticket.departureStatus.value,
       'bus_plate': ticket.busPlate,
-      'driver_name': ticket.driverName,
-      'driver_phone': ticket.driverPhone,
+      'driver': ticket.driverName == null && ticket.driverPhone == null
+          ? null
+          : {'driver_name': ticket.driverName, 'driver_phone': ticket.driverPhone},
       'tour': {
         'id': ticket.tourId,
         'title': ticket.tourTitle,
@@ -75,4 +79,11 @@ abstract final class TicketModel {
       if (ticket.refundAmount != null) {'type': _refund, 'amount': ticket.refundAmount},
     ],
   };
+
+  /// Bire bir ilişki nesne olarak gelir; eski PostgREST sürümleri liste verebilir.
+  static Map<String, dynamic>? _driverOf(Object? value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is List && value.isNotEmpty) return value.first as Map<String, dynamic>;
+    return null;
+  }
 }

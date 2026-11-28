@@ -149,6 +149,7 @@ abstract final class TicketErrorMapper {
 
   static const Map<String, TicketFailureReason> _byCode = {
     'only_customers_can_book': TicketFailureReason.onlyCustomersCanBook,
+    'company_customer_cannot_book': TicketFailureReason.companyCustomerCannotBook,
     'departure_not_found': TicketFailureReason.departureNotFound,
     'tour_not_available': TicketFailureReason.tourNotAvailable,
     'departure_not_bookable': TicketFailureReason.departureNotBookable,

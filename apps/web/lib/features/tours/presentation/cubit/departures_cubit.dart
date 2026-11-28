@@ -88,6 +88,14 @@ class DeparturesCubit extends Cubit<DeparturesState> {
     ),
   );
 
+  /// Katılımcı penceresinde tur sorumlusu değişince satır yerelde güncellenir
+  /// (satılan koltuk ayrı gelir, [setSoldSeats]).
+  void replaceDeparture(Departure updated) => emit(
+    state.copyWith(
+      departures: [for (final d in state.departures) d.id == updated.id ? updated : d],
+    ),
+  );
+
   Future<ActionResult<T>> _busy<T>(Future<T> Function() action) async {
     emit(state.copyWith(isBusy: true));
     final result = await runAction(action);

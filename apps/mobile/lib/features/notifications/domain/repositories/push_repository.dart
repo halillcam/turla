@@ -16,6 +16,7 @@ abstract interface class PushRepository {
   /// Kullanıcı bir bildirime dokundu: duyurunun tur tarihi (yoksa null).
   Stream<String?> get openedNotifications;
 
-  /// Uygulama açıkken gelen bildirim (başlık, metin).
+  /// Uygulama açıkken gelen bildirim (başlık, metin). Telefonda sistem bildirimi olarak
+  /// da gösterilir; dokunulursa [openedNotifications] akışına düşer.
   Stream<({String title, String body, String? departureId})> get foregroundMessages;
 }

@@ -4,4 +4,6 @@
     <color name="splash_background">#F6F2EA</color>
     <!-- Uyarlanabilir uygulama ikonunun zemini (çam yeşili). -->
     <color name="ic_launcher_background">#1F5E4E</color>
+    <!-- Bildirim simgesinin rengi (çam yeşili). -->
+    <color name="notification_color">#1F5E4E</color>
 </resources>

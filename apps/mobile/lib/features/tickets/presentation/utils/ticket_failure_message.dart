@@ -9,6 +9,7 @@ extension TicketFailureMessage on TicketFailureReason {
     TicketFailureReason.network => CoreStrings.networkError,
     TicketFailureReason.notSignedIn => AppStrings.errorNotSignedIn,
     TicketFailureReason.onlyCustomersCanBook => AppStrings.errorOnlyCustomersCanBook,
+    TicketFailureReason.companyCustomerCannotBook => AppStrings.errorCompanyCustomerCannotBook,
     TicketFailureReason.departureNotFound => AppStrings.errorDepartureNotFound,
     TicketFailureReason.tourNotAvailable => AppStrings.errorTourNotAvailable,
     TicketFailureReason.departureNotBookable => AppStrings.errorDepartureNotBookable,

@@ -132,6 +132,12 @@ abstract final class AppStrings {
   static const String newCustomer = 'Müşteri ekle';
   static const String guidesEmpty = 'Henüz tur sorumlusu yok.';
   static const String customersEmpty = 'Henüz dışarıdan eklenen müşteri yok.';
+  static const String guidesTourHint =
+      'Yeni tur sorumlusu bir tarihin penceresinden açılır: Turlar → tur → Tarihler → tarihe tıklayın → '
+      '"Yeni tur sorumlusu". Var olan tur sorumlusu yine oradan "Değiştir" ile atanır.';
+  static const String customersTourHint =
+      'Dış müşteriyi bir tura eklemek için: Turlar → tur → Tarihler → tarihe tıklayın → '
+      '"Dış müşteri ekle". Buradan açılan müşteriye tarihin penceresinden "Bilet kes" ile tur verilir.';
   static const String loginIdColumn = 'Giriş kimliği';
   static const String statusColumn = 'Durum';
   static const String nameColumn = 'Ad soyad';
@@ -199,6 +205,8 @@ abstract final class AppStrings {
 
   // Katılımcılar ve biletler (tarih bazında)
   static const String participants = 'Katılımcılar';
+  static const String departuresHint =
+      'Bir tarihe tıklayın: o tarihin tur sorumlusu, katılımcıları, bilet kesme ve dış müşteri ekleme.';
   static const String participantsTitle = 'Katılımcılar ve biletler';
   static const String participantsEmpty = 'Bu tarihe henüz bilet satılmadı.';
   static const String soldSeatsLabel = 'Satılan koltuk';
@@ -219,6 +227,36 @@ abstract final class AppStrings {
       'Aktif müşteri yok. Önce "Personel ve müşteriler" sayfasından müşteri hesabı açın.';
   static const String issueTicketClosed = 'Bu tarih kapandı; bilet kesilemez.';
   static const String ticketIssued = 'Bilet kesildi.';
+  static const String departureGuideLabel = 'Tur sorumlusu';
+  static const String changeGuide = 'Değiştir';
+  static const String changeGuideTitle = 'Tur sorumlusunu değiştir';
+  static const String guideChanged = 'Tur sorumlusu kaydedildi.';
+  static const String noActiveGuides =
+      'Henüz tur sorumlusu yok. Bu pencerede "Yeni tur sorumlusu" ile açın.';
+  static const String newGuideButton = 'Yeni tur sorumlusu';
+  static const String newGuideTitle = 'Bu tarihe yeni tur sorumlusu aç';
+  static const String newGuideHint =
+      'Tur sorumlusuna bir REH- giriş kimliği açılır ve bu tarihe atanır. Diğer tarihlere "Değiştir" '
+      'ile atanabilir. Mobil uygulamaya bu kimlikle girer.';
+  static const String newGuideSubmit = 'Hesap aç ve ata';
+  static const String guideAddedTitle = 'Tur sorumlusu eklendi';
+  static const String guideAddedHint =
+      'Giriş kimliğini ve geçici şifreyi tur sorumlusuna iletin. Pencere kapanınca şifre tekrar '
+      'gösterilmez.';
+  static const String guideAssignFailed =
+      'Hesap açıldı ama bu tarihe atanamadı. "Değiştir" ile yeniden seçin.';
+  static const String addOutsideCustomer = 'Dış müşteri ekle';
+  static const String addOutsideCustomerTitle = 'Bu tarihe dış müşteri ekle';
+  static const String addOutsideCustomerHint =
+      'Müşteriye bir MUS- giriş kimliği açılır ve bu tarihe biletini kesilir. Uygulamada sadece '
+      'bu turunu ve profilini görür. Ödeme "elden / havale" olarak kaydedilir.';
+  static const String addOutsideCustomerSubmit = 'Hesap aç ve bilet kes';
+  static const String outsideCustomerAddedTitle = 'Dış müşteri eklendi';
+  static const String outsideCustomerAddedHint =
+      'Giriş kimliğini ve geçici şifreyi müşteriye iletin. Pencere kapanınca şifre tekrar '
+      'gösterilmez.';
+  static const String outsideCustomerTicketFailed =
+      'Hesap açıldı ama bilet kesilemedi. "Bilet kes" ile bu müşteriye yeniden deneyin.';
   static const String cancelTicket = 'Bileti iptal et';
   static const String cancelTicketTitle = 'Bilet iptal edilsin mi?';
   static const String cancelTicketMessage =

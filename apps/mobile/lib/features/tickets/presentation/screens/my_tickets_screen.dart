@@ -12,6 +12,7 @@ import '../../../auth/presentation/bloc/session_bloc.dart';
 import '../cubit/my_tickets_cubit.dart';
 import '../widgets/guest_tickets_view.dart';
 import '../widgets/my_tickets_list.dart';
+import '../widgets/outside_customer_auto_open.dart';
 
 /// Turlarım: yaklaşan ve geçmiş biletler.
 class MyTicketsScreen extends StatelessWidget {
@@ -20,33 +21,41 @@ class MyTicketsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final userId = context.select((SessionBloc bloc) => bloc.state.profile?.id);
+    final isOutside = context.select((SessionBloc bloc) => bloc.state.isOutsideCustomer);
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PageHeader(title: AppStrings.myTicketsTitle, trailing: NotificationBell()),
-            Expanded(child: _body(context, userId)),
+            PageHeader(
+              title: isOutside ? AppStrings.myTourTitle : AppStrings.myTicketsTitle,
+              trailing: const NotificationBell(),
+            ),
+            Expanded(child: _body(context, userId, isOutside: isOutside)),
           ],
         ),
       ),
     );
   }
 
-  Widget _body(BuildContext context, String? userId) {
+  Widget _body(BuildContext context, String? userId, {required bool isOutside}) {
     return userId == null
         ? GuestTicketsView(onLogin: () => AuthNavigation.openLogin(context))
         // Hesap değişirse liste baştan yüklenir.
         : BlocProvider(
             key: ValueKey(userId),
             create: (_) => getIt<MyTicketsCubit>()..load(),
-            child: BlocBuilder<MyTicketsCubit, MyTicketsState>(
-              builder: (context, state) => MyTicketsList(
-                state: state,
-                onRefresh: context.read<MyTicketsCubit>().refresh,
-                onTicketTap: (ticket) => context.push(AppRoutes.ticketDetailOf(ticket.id)),
-                onBrowseTours: () => context.go(AppRoutes.tours),
+            child: OutsideCustomerAutoOpen(
+              enabled: isOutside,
+              child: BlocBuilder<MyTicketsCubit, MyTicketsState>(
+                builder: (context, state) => MyTicketsList(
+                  state: state,
+                  onRefresh: context.read<MyTicketsCubit>().refresh,
+                  onTicketTap: (ticket) => context.push(AppRoutes.ticketDetailOf(ticket.id)),
+                  onBrowseTours: isOutside ? null : () => context.go(AppRoutes.tours),
+                  emptyMessage: isOutside ? AppStrings.noAssignedTour : AppStrings.noTickets,
+                ),
               ),
             ),
           );
